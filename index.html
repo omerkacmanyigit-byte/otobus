@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#000000" />
+  <title>IETT Otobüs</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #fff;
+      color: #000;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      background: #e53e3e;
+      padding: 16px 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .header-icon { font-size: 24px; }
+    .header-title { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: 0.3px; }
+    .header-sub   { font-size: 11px; color: rgba(255,255,255,0.75); margin-top: 2px; }
+    .refresh-badge {
+      display: flex; align-items: center; gap: 5px;
+      background: rgba(0,0,0,0.25);
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .refresh-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #ffd600;
+      animation: pulse 1s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.3;transform:scale(0.6)} }
+
+    /* ── COUNTDOWN BAR ── */
+    .countdown-bar { height: 3px; background: #1a1a1a; }
+    .countdown-fill {
+      height: 100%;
+      background: #ffd600;
+      width: 100%;
+      transition: width 1s linear;
+    }
+
+    /* ── BUS LIST ── */
+    .bus-list {
+      list-style: none;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bus-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f5f5f5;
+      border-radius: 12px;
+      padding: 12px 14px;
+      border-left: 4px solid #e53e3e;
+    }
+    .bus-row.soon   { border-left-color: #e53e3e; background: #fff0f0; }
+    .bus-row.warn   { border-left-color: #ffd600; background: #fffde7; }
+    .bus-row.normal { border-left-color: #ddd; background: #f5f5f5; }
+
+    .bus-no {
+      background: #e53e3e;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 900;
+      border-radius: 8px;
+      padding: 5px 10px;
+      min-width: 52px;
+      text-align: center;
+      flex-shrink: 0;
+      letter-spacing: 0.5px;
+    }
+
+    .bus-route {
+      flex: 1;
+      overflow: hidden;
+    }
+    .bus-route-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #111;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bus-route-time {
+      font-size: 11px;
+      color: #888;
+      margin-top: 3px;
+    }
+
+    .bus-eta {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .bus-eta-mins {
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1;
+      color: #fff;
+    }
+    .bus-eta-mins.soon   { color: #e53e3e; animation: blink 0.7s step-end infinite; }
+    .bus-eta-mins.warn   { color: #ffd600; }
+    .bus-eta-mins.normal { color: #111; }
+    @keyframes blink { 50% { opacity: 0.2; } }
+    .bus-eta-label {
+      font-size: 9px;
+      color: #444;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    /* ── EMPTY / ERROR ── */
+    .bus-empty {
+      text-align: center;
+      padding: 30px 0;
+      color: #aaa;
+      font-size: 14px;
+    }
+    .bus-error {
+      margin: 10px 12px;
+      background: #fff0f0;
+      border: 1px solid #e53e3e44;
+      border-radius: 12px;
+      padding: 14px;
+      color: #e53e3e;
+      font-size: 12px;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      padding: 8px 16px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .footer-durak { font-size: 11px; color: #aaa; font-weight: 600; }
+    .footer-time  { font-size: 11px; color: #aaa; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-left">
+      <span class="header-icon">🚌</span>
+      <div>
+        <div class="header-title">IETT Otobüs</div>
+        <div class="header-sub">Durak 116481</div>
+      </div>
+    </div>
+    <div class="refresh-badge">
+      <div class="refresh-dot"></div>
+      <span id="refreshLabel">5s</span>
+    </div>
+  </div>
+
+  <div class="countdown-bar"><div class="countdown-fill" id="countdownFill"></div></div>
+
+  <ul class="bus-list" id="busList">
+    <li class="bus-empty">Yükleniyor...</li>
+  </ul>
+
+  <div class="footer">
+    <span class="footer-durak">Durak: 116481</span>
+    <span class="footer-time" id="footerTime"></span>
+  </div>
+
+  <script>
+    const BUS_API  = '/api/buses';
+    const INTERVAL = 5000;
+
+    let busTimer = null;
+    let cdTimer  = null;
+    let cdStart  = Date.now();
+
+    // ── Saat ──────────────────────────────────────────────
+    function updateClock() {
+      const n = new Date();
+      document.getElementById('footerTime').textContent =
+        n.getHours().toString().padStart(2,'0') + ':' +
+        n.getMinutes().toString().padStart(2,'0') + ':' +
+        n.getSeconds().toString().padStart(2,'0');
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // ── Geri sayım ────────────────────────────────────────
+    function startCountdown() {
+      clearInterval(cdTimer);
+      cdStart = Date.now();
+      const fill  = document.getElementById('countdownFill');
+      const label = document.getElementById('refreshLabel');
+      fill.style.width = '100%';
+      cdTimer = setInterval(() => {
+        const elapsed = Date.now() - cdStart;
+        const pct  = Math.max(0, 100 - (elapsed / INTERVAL) * 100);
+        const secs = Math.ceil((INTERVAL - elapsed) / 1000);
+        fill.style.width  = pct + '%';
+        label.textContent = secs + 's';
+      }, 200);
+    }
+
+    // ── Veri çek ──────────────────────────────────────────
+    async function fetchBuses() {
+      try {
+        const res  = await fetch(BUS_API, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        renderBuses(data);
+      } catch (err) {
+        document.getElementById('busList').innerHTML =
+          `<li><div class="bus-error">Veri alınamadı<br><small>${err.message}</small></div></li>`;
+      }
+    }
+
+    // ── Render ────────────────────────────────────────────
+    function renderBuses(data) {
+      const buses = Array.isArray(data?.buses) ? data.buses : [];
+      const list  = document.getElementById('busList');
+      list.innerHTML = '';
+
+      if (!buses.length) {
+        list.innerHTML = '<li class="bus-empty">Şu an aktif otobüs yok 🌙</li>';
+        return;
+      }
+
+      buses.slice(0, 6).forEach(bus => {
+        const mins = bus.dakika ?? '?';
+        let rowClass  = 'normal';
+        let minsClass = 'normal';
+        if (!isNaN(mins)) {
+          if (mins <= 2)  { rowClass = 'soon';   minsClass = 'soon'; }
+          else if (mins <= 5) { rowClass = 'warn'; minsClass = 'warn'; }
+        }
+
+        const li = document.createElement('li');
+        li.className = 'bus-row ' + rowClass;
+        li.innerHTML = `
+          <span class="bus-no">${bus.line || '?'}</span>
+          <div class="bus-route">
+            <div class="bus-route-name">${bus.guzergah || ''}</div>
+            <div class="bus-route-time">${bus.saat || ''}</div>
+          </div>
+          <div class="bus-eta">
+            <div class="bus-eta-mins ${minsClass}">${mins}</div>
+            <div class="bus-eta-label">DAKİKA</div>
+          </div>`;
+        list.appendChild(li);
+      });
+    }
+
+    // ── Başlat ────────────────────────────────────────────
+    function start() {
+      fetchBuses();
+      startCountdown();
+      clearInterval(busTimer);
+      busTimer = setInterval(() => { fetchBuses(); startCountdown(); }, INTERVAL);
+    }
+
+    start();
+  </script>
+</body>
+</html>
