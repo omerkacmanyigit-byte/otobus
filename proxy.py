@@ -91,6 +91,8 @@ class ProxyHandler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/buses":
             self._proxy_buses()
+        elif self.path == "/ping":
+            self._send(200, "application/json", b'{"status":"ok"}')
         else:
             super().do_GET()
 
