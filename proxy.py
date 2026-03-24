@@ -14,7 +14,7 @@ import re
 from html.parser import HTMLParser
 
 PORT = int(os.environ.get("PORT", 3000))
-IETT_URL = "https://iett.istanbul/tr/RouteStation/GetStationInfo?dcode=116481&langid=1"
+IETT_BASE = "https://iett.istanbul/tr/RouteStation/GetStationInfo?langid=1&dcode="
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
@@ -89,19 +89,26 @@ def parse_iett_html(html: str) -> list:
 
 class ProxyHandler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path == "/api/buses":
-            self._proxy_buses()
+        if self.path.startswith("/api/buses"):
+            # ?dcode=116481 parametresini al, yoksa varsayılan kullan
+            dcode = "116481"
+            if "?" in self.path:
+                qs = self.path.split("?", 1)[1]
+                for part in qs.split("&"):
+                    if part.startswith("dcode="):
+                        dcode = part.split("=", 1)[1]
+            self._proxy_buses(dcode)
         elif self.path == "/ping":
             self._send(200, "application/json", b'{"status":"ok"}')
         else:
             super().do_GET()
 
-    def _proxy_buses(self):
+    def _proxy_buses(self, dcode="116481"):
         try:
             ctx = ssl.create_default_context()
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE
-            req = urllib.request.Request(IETT_URL, headers=HEADERS)
+            req = urllib.request.Request(IETT_BASE + dcode, headers=HEADERS)
             with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
                 raw = resp.read()
             html   = raw.decode('utf-8', errors='replace')
